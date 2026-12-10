@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://*.workers.dev">
+  <title>크오소 서버 탐색기</title>
+  <link rel="stylesheet" href="./assets/style.css"><link rel="stylesheet" href="./assets/account.css">
+  <script type="module" src="./assets/main.js"></script>
+</head><body><noscript>서버 탐색기를 사용하려면 자바스크립트를 켜 주세요.</noscript><div id="view"></div>
+<template id="view-account">
+<header><div class="wrap nav"><a class="brand" href="#/servers">CSF <span class="muted">H4N</span></a></div></header>
+<main class="account-layout">
+<section aria-labelledby="heading" class="account-card">
+<nav aria-label="계정" class="account-tabs"><a href="#/login">로그인</a><a href="#/signup">회원가입</a></nav>
+<h1 id="heading">로그인</h1>
+<p id="hint">승인받은 아이디로 로그인해 주세요.</p>
+<noscript>로그인하려면 자바스크립트를 켜 주세요.</noscript>
+<form id="account" method="post">
+<label for="username">아이디</label>
+<input autocapitalize="none" autocomplete="username" id="username" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" required="" spellcheck="false" title="영문, 숫자, 밑줄 3~24자" type="text"/>
+<label for="password">비밀번호</label>
+<input autocomplete="current-password" id="password" maxlength="128" required="" type="password"/>
+<button class="primary" id="submit" type="submit">로그인</button>
+</form>
+<p aria-live="polite" id="message" role="status"></p>
+<a class="account-link" hidden="" href="#/login" id="to-login">로그인으로 이동</a>
+</section>
+</main>
+<footer class="wrap">CoS Server Browser · Unofficial community project</footer>
+</template>
+<template id="view-servers">
+<header>
+<div class="wrap nav">
+<a class="brand" href="#/servers">
+     CSF
+     <span class="muted">
+      H4N
+     </span>
+</a>
+<nav>
+<a data-scroll="realms" href="#realms">
+      Realms
+     </a>
+<a data-scroll="servers" href="#servers">
+      Servers
+     </a>
+<a data-scroll="about" href="#about">
+      About
+     </a>
+<a href="#/admin" data-admin hidden>가입 승인</a>
+<button class="logout" id="logout" type="button">
+      로그아웃
+     </button>
+</nav>
+</div>
+</header>
+<main class="wrap">
+<section class="hero">
+<div aria-hidden="true" class="hero-mark">
+</div>
+<h1>
+     크오소 서버 탐색기
+    </h1>
+<p>
+     powered by H4N
+    </p>
+</section>
+<div aria-label="렐름 선택" class="realms" id="realms" role="group">
+<button aria-pressed="true" class="realm active" data-realm="hardcore">
+<span class="realm-icon">
+      ⚔
+     </span>
+<span>
+<strong>
+       Hardcore Realm
+      </strong>
+<small>
+       하드코어 렐름
+      </small>
+</span>
+<span class="indicator">
+</span>
+</button>
+<button aria-pressed="false" class="realm" data-realm="trade">
+<span class="realm-icon">
+      ⇄
+     </span>
+<span>
+<strong>
+       Trade Realm
+      </strong>
+<small>
+       거래 렐름
+      </small>
+</span>
+<span class="indicator">
+</span>
+</button>
+</div>
+<section class="stats">
+<article>
+<small>
+      조회된 서버
+     </small>
+<strong id="count">
+      —
+     </strong>
+</article>
+<article>
+<small>
+      조회된 접속 인원
+     </small>
+<strong id="players">
+      —
+     </strong>
+</article>
+<article>
+<small>
+      최저 API Ping
+     </small>
+<strong id="bestPing">
+      —
+     </strong>
+</article>
+</section>
+<h2 class="section-title" id="servers">
+    Public Servers
+   </h2>
+<section class="panel">
+<div class="panel-head">
+<div>
+<h2>
+       Public servers
+      </h2>
+<p id="status" role="status">
+       데이터 연결 준비 중
+      </p>
+</div>
+<button class="primary" id="refresh">
+      ↻ 새로고침
+     </button>
+</div>
+<div class="filters">
+<label>
+      최소 인원
+      <input id="min" min="0" type="number" value="0"/>
+</label>
+<label>
+      최대 인원
+      <input id="max" min="0" type="number" value="85"/>
+</label>
+<label>
+      최대 Ping (ms)
+      <input id="ping" min="0" placeholder="제한 없음" type="number"/>
+</label>
+<label>
+      정렬
+      <select id="sort">
+<option value="asc">
+        인원 적은 순
+       </option>
+<option value="desc">
+        인원 많은 순
+       </option>
+<option value="ping">
+        Ping 낮은 순
+       </option>
+<option value="fps">
+        FPS 높은 순
+       </option>
+</select>
+</label>
+<label class="check">
+<input checked="" id="available" type="checkbox"/>
+      빈자리 있는 서버만
+     </label>
+</div>
+<div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>
+         SERVER ID
+        </th>
+<th>
+         PLAYERS
+        </th>
+<th>
+         API PING
+        </th>
+<th>
+         FPS
+        </th>
+<th>
+         JOIN
+        </th>
+</tr>
+</thead>
+<tbody id="rows">
+</tbody>
+</table>
+</div>
+<div class="empty" hidden="" id="empty">
+     조건에 맞는 서버가 없습니다.
+    </div>
+<div class="panel-foot">
+<span id="resultCount">
+      0개 표시
+     </span>
+<button class="secondary" hidden="" id="more">
+      다음 서버 불러오기
+     </button>
+</div>
+</section>
+<p class="note" id="about">
+    API Ping은 실제 클라이언트 지연시간과 다를 수 있습니다. 서버 정보는 조회 시점 기준이며 접속 가능 여부는 변경될 수 있습니다.
+   </p>
+</main>
+<footer class="wrap">
+   CoS Server Browser · Unofficial community project
+  </footer>
+</template>
+<template id="view-admin">
+<header><div class="wrap nav"><a class="brand" href="#/servers">CSF <span class="muted">H4N</span></a>
+<nav><a href="#/servers">서버 탐색기</a><button class="logout" id="signout">로그아웃</button></nav>
+</div></header>
+<main class="wrap approval-layout">
+<h1>가입 승인</h1>
+<section aria-labelledby="queue-heading" class="panel">
+<div class="panel-head"><div><h2 id="queue-heading">승인 대기</h2><p aria-live="polite" id="status" role="status">신청 목록을 불러오는 중…</p></div>
+<button class="secondary" id="reload">새로고침</button></div>
+<ul class="queue" id="queue"></ul>
+<div class="panel-foot"><button class="secondary" hidden="" id="more">다음 신청 보기</button></div>
+</section>
+</main>
+</template>
+</body></html>

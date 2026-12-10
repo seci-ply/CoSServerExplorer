@@ -1,0 +1,121 @@
+export function mountServers(root, { api, logout, role }, signal) {
+  const $ = id => root.querySelector('#' + id);
+  root.querySelector('[data-admin]').hidden = role !== 'admin';
+  for (const link of root.querySelectorAll('[data-scroll]')) {
+    link.onclick = event => { event.preventDefault(); $(link.dataset.scroll)?.scrollIntoView(); };
+  }
+  const realms = { hardcore: '136015760267602', trade: '14119723130' };
+  let realm = 'hardcore', order = 'Asc', servers = [], cursor = null, active = null;
+  const metric = n => Number.isFinite(n) && n > 0;
+
+  function serverRow(server) {
+    const row = document.createElement('tr');
+    function cell(text) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      row.append(td);
+      return td;
+    }
+    const id = cell(server.id.slice(0, 8));
+    id.className = 'server-id';
+    id.title = server.id;
+    const population = cell(server.playing + ' / ' + server.maxPlayers);
+    const meter = document.createElement('div'), bar = document.createElement('i');
+    meter.className = 'meter';
+    bar.style.width = (100 * server.playing / server.maxPlayers) + '%';
+    meter.append(bar);
+    population.append(meter);
+    cell(metric(server.ping) ? server.ping + ' ms' : '—');
+    cell(metric(server.fps) ? server.fps.toFixed(1) : '—');
+    const actions = cell('');
+    const link = 'roblox://placeId=' + realms[realm] + '&gameInstanceId=' + encodeURIComponent(server.id);
+    const join = document.createElement('button'), copy = document.createElement('button');
+    join.textContent = '접속 ↗';
+    join.className = 'join';
+    join.disabled = server.playing >= server.maxPlayers;
+    join.onclick = () => { location.href = link; };
+    copy.textContent = '복사';
+    copy.className = 'copy';
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(link); copy.textContent = '완료'; }
+      catch { $('status').textContent = '클립보드 복사 실패'; }
+    };
+    actions.append(join, copy);
+    return row;
+  }
+
+  function render() {
+    const min = Number($('min').value || 0), max = Number($('max').value || 85);
+    const ping = $('ping').value === '' ? Infinity : Number($('ping').value);
+    const rows = servers.filter(s => s.playing >= min && s.playing <= max &&
+      (!$('available').checked || s.playing < s.maxPlayers) &&
+      (ping === Infinity || metric(s.ping) && s.ping <= ping));
+    const sort = $('sort').value;
+    rows.sort((a, b) => {
+      if (sort === 'ping') return (a.ping ?? Infinity) - (b.ping ?? Infinity);
+      if (sort === 'fps') return (b.fps ?? 0) - (a.fps ?? 0);
+      return sort === 'desc' ? b.playing - a.playing : a.playing - b.playing;
+    });
+    $('rows').replaceChildren(...rows.map(serverRow));
+    $('count').textContent = servers.length;
+    $('players').textContent = servers.reduce((sum, s) => sum + s.playing, 0).toLocaleString();
+    const best = servers.reduce((value, s) => metric(s.ping) ? Math.min(value, s.ping) : value, Infinity);
+    $('bestPing').textContent = Number.isFinite(best) ? best + ' ms' : '—';
+    $('resultCount').textContent = rows.length + ' / ' + servers.length + '개 표시';
+    $('empty').hidden = rows.length > 0 || Boolean(active);
+    $('more').hidden = !cursor;
+    $('refresh').disabled = $('more').disabled = Boolean(active);
+  }
+
+  async function load({ append = false, reset = false } = {}) {
+    if (append && (active || !cursor)) return;
+    active?.abort();
+    const controller = new AbortController();
+    active = controller;
+    if (reset) { servers = []; cursor = null; }
+    render();
+    $('status').textContent = '서버 조회 중…';
+    const params = new URLSearchParams({ realm, order });
+    if (append) params.set('cursor', cursor);
+    try {
+      const res = await api('/api/servers?' + params, { signal: controller.signal });
+      const body = await res.json();
+      if (controller !== active) return;
+      const retry = Number(res.headers.get('Retry-After'));
+      const delay = retry > 0 ? ' · ' + retry + '초 후 재시도' : '';
+      if (!res.ok) throw new Error((body.error || '조회 실패') + delay);
+      const combined = append ? [...servers, ...body.data] : body.data;
+      servers = [...new Map(combined.map(s => [s.id, s])).values()];
+      cursor = body.nextPageCursor || null;
+      const date = new Date(body.fetchedAt).toLocaleString('ko-KR');
+      $('status').textContent = (body.stale ? '마지막 저장 결과 · ' : '조회 완료 · ') + date + delay;
+    } catch (err) {
+      if (active === controller) $('status').textContent = '조회 실패 · ' + err.message;
+    } finally {
+      if (controller === active) { active = null; render(); }
+    }
+  }
+
+  root.querySelectorAll('.realm').forEach(button => button.onclick = () => {
+    realm = button.dataset.realm;
+    root.querySelectorAll('.realm').forEach(b => {
+      b.classList.toggle('active', b === button);
+      b.setAttribute('aria-pressed', String(b === button));
+    });
+    load({ reset: true });
+  });
+  for (const id of ['min','max','ping','available']) $(id).oninput = render;
+  $('sort').onchange = () => {
+    const next = $('sort').value === 'desc' ? 'Desc' : 'Asc';
+    if (order === next) { render(); return; }
+    order = next;
+    load({ reset: true });
+  };
+  $('refresh').onclick = () => load();
+  $('more').onclick = () => load({ append: true });
+  $('logout').onclick = async () => {
+    try { await logout(); } catch (e) { $('status').textContent = e.message; }
+  };
+  signal.addEventListener('abort', () => { active?.abort(); active = null; }, { once: true });
+  load();
+}

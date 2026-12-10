@@ -1,0 +1,83 @@
+import { API_ORIGIN } from '../config.js';
+import { mountAccount } from './account.js';
+import { mountServers } from './servers.js';
+import { mountAdmin } from './admin.js';
+
+const titles = { signup: '회원가입', login: '로그인', servers: '크오소 서버 탐색기', admin: '가입 승인' };
+let session = null, view = null, expiryTimer;
+
+function navigate(name) {
+  history.replaceState(null, '', '#/' + name);
+  show();
+}
+
+function forget() {
+  session = null;
+  clearTimeout(expiryTimer);
+  navigate('login');
+}
+
+function login(data) {
+  if (!/^[a-f0-9]{64}$/.test(data.token) || !['member','admin'].includes(data.role) ||
+      !Number.isInteger(data.expiresIn) || data.expiresIn < 1 || data.expiresIn > 3600) {
+    throw new Error('로그인 응답을 확인할 수 없습니다.');
+  }
+  session = { token: data.token, role: data.role };
+  clearTimeout(expiryTimer);
+  expiryTimer = setTimeout(forget, data.expiresIn * 1000);
+  navigate(data.role === 'admin' ? 'admin' : 'servers');
+}
+
+async function request(path, { payload, signal } = {}) {
+  if (!API_ORIGIN) throw new Error('docs/config.js에 새 Worker 주소를 설정해 주세요.');
+  const url = new URL(path, API_ORIGIN);
+  if (url.protocol !== 'https:' || url.origin !== API_ORIGIN || !url.pathname.startsWith('/api/')) {
+    throw new Error('API 주소 설정을 확인해 주세요.');
+  }
+  const current = session;
+  const headers = {};
+  if (current) headers.Authorization = 'Bearer ' + current.token;
+  if (payload !== undefined) headers['Content-Type'] = 'application/json';
+  const timeout = AbortSignal.timeout(15000);
+  const res = await fetch(url, { method: payload === undefined ? 'GET' : 'POST', headers,
+    body: payload === undefined ? undefined : JSON.stringify(payload), credentials: 'omit',
+    cache: 'no-store', redirect: 'error', signal: signal ? AbortSignal.any([timeout,signal]) : timeout });
+  if (res.status === 401 && current && current === session) {
+    forget();
+    throw new Error('세션이 만료되었습니다. 다시 로그인해 주세요.');
+  }
+  return res;
+}
+
+function show() {
+  let name = location.hash.slice(2);
+  if (!Object.hasOwn(titles, name)) name = session ? 'servers' : 'login';
+  if (!session && !['login','signup'].includes(name)) name = 'login';
+  if (session && (['login','signup'].includes(name) || (name === 'admin' && session.role !== 'admin'))) name = 'servers';
+  if (location.hash !== '#/' + name) history.replaceState(null, '', '#/' + name);
+  view?.abort();
+  view = new AbortController();
+  const signal = view.signal;
+  const root = document.createElement('div');
+  const id = ['signup','login'].includes(name) ? 'account' : name;
+  root.append(document.querySelector('#view-' + id).content.cloneNode(true));
+  document.querySelector('#view').replaceChildren(root);
+  document.title = titles[name] + ' · CSF';
+  window.scrollTo(0,0);
+  const context = {
+    role: session?.role,
+    login,
+    api: (path, opts = {}) => request(path, { ...opts, signal: opts.signal ? AbortSignal.any([signal,opts.signal]) : signal }),
+    logout: async () => {
+      const res = await request('/api/auth/logout', { payload: {} });
+      if (!res.ok) throw new Error('로그아웃에 실패했습니다. 다시 시도해 주세요.');
+      forget();
+    }
+  };
+  if (name === 'servers') mountServers(root, context, signal);
+  else if (name === 'admin') mountAdmin(root, context);
+  else mountAccount(root, context, name === 'signup', signal);
+}
+window.addEventListener('hashchange', show);
+window.addEventListener('pageshow', event => { if (event.persisted) forget(); });
+show();
