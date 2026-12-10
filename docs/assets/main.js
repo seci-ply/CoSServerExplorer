@@ -5,6 +5,27 @@ import { mountAdmin } from './admin.js';
 
 const titles = { signup: '회원가입', login: '로그인', servers: '크오소 서버 탐색기', admin: '회원 관리' };
 let session = null, view = null, expiryTimer;
+const storageKey = 'csf.session.' + new URL('../', import.meta.url).pathname + ':' + API_ORIGIN;
+
+function validIdentity(data) {
+  return /^[a-f0-9]{64}$/.test(data?.token) && ['member','admin'].includes(data.role);
+}
+
+function restore() {
+  clearTimeout(expiryTimer);
+  session = null;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey));
+    const remaining = saved?.expiresAt - Date.now();
+    if (validIdentity(saved) && Number.isSafeInteger(saved.expiresAt) && remaining > 0 && remaining <= 3600000) {
+      session = saved;
+      expiryTimer = setTimeout(forget, remaining);
+    } else {
+      sessionStorage.removeItem(storageKey);
+    }
+  } catch { /* Storage can be unavailable in restricted browsers. */ }
+  show();
+}
 
 function navigate(name) {
   history.replaceState(null, '', '#/' + name);
@@ -13,16 +34,18 @@ function navigate(name) {
 
 function forget() {
   session = null;
+  try { sessionStorage.removeItem(storageKey); } catch { /* Storage unavailable. */ }
   clearTimeout(expiryTimer);
   navigate('login');
 }
 
 function login(data) {
-  if (!/^[a-f0-9]{64}$/.test(data.token) || !['member','admin'].includes(data.role) ||
+  if (!validIdentity(data) ||
       !Number.isInteger(data.expiresIn) || data.expiresIn < 1 || data.expiresIn > 3600) {
     throw new Error('로그인 응답을 확인할 수 없습니다.');
   }
-  session = { token: data.token, role: data.role, username: data.username };
+  session = { token: data.token, role: data.role, username: data.username, expiresAt: Date.now() + data.expiresIn * 1000 };
+  try { sessionStorage.setItem(storageKey, JSON.stringify(session)); } catch { /* Keep the in-memory session. */ }
   clearTimeout(expiryTimer);
   expiryTimer = setTimeout(forget, data.expiresIn * 1000);
   navigate(data.role === 'admin' ? 'admin' : 'servers');
@@ -83,5 +106,5 @@ function show() {
   else mountAccount(root, context, name === 'signup', signal);
 }
 window.addEventListener('hashchange', show);
-window.addEventListener('pageshow', event => { if (event.persisted) forget(); });
-show();
+window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
+restore();
