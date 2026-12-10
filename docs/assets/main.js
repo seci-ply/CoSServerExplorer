@@ -3,7 +3,7 @@ import { mountAccount } from './account.js';
 import { mountServers } from './servers.js';
 import { mountAdmin } from './admin.js';
 
-const titles = { signup: '회원가입', login: '로그인', servers: '크오소 서버 탐색기', admin: '가입 승인' };
+const titles = { signup: '회원가입', login: '로그인', servers: '크오소 서버 탐색기', admin: '회원 관리' };
 let session = null, view = null, expiryTimer;
 
 function navigate(name) {
@@ -22,7 +22,7 @@ function login(data) {
       !Number.isInteger(data.expiresIn) || data.expiresIn < 1 || data.expiresIn > 3600) {
     throw new Error('로그인 응답을 확인할 수 없습니다.');
   }
-  session = { token: data.token, role: data.role };
+  session = { token: data.token, role: data.role, username: data.username };
   clearTimeout(expiryTimer);
   expiryTimer = setTimeout(forget, data.expiresIn * 1000);
   navigate(data.role === 'admin' ? 'admin' : 'servers');
@@ -74,7 +74,11 @@ function show() {
       forget();
     }
   };
-  if (name === 'servers') mountServers(root, context, signal);
+  if (name === 'servers') {
+    root.querySelector('#welcome').textContent = session.username
+      ? session.username + '님 환영합니다!' : '환영합니다!';
+    mountServers(root, context, signal);
+  }
   else if (name === 'admin') mountAdmin(root, context);
   else mountAccount(root, context, name === 'signup', signal);
 }

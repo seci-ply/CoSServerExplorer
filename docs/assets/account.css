@@ -24,3 +24,7 @@
 .queue li small { display: block; margin-top: 4px; }
 .queue li button + button { margin-left: 8px; }
 @media(max-width:620px) { .logout { font-size: 12px; } }
+.approval-layout .panel + .panel { margin-top: 24px; }
+.member-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 20px; }
+.member-filter input { flex: 1 1 160px; min-width: 0; }
+.member-status { padding: 0 20px; }
