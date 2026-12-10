@@ -3,9 +3,9 @@ export function mountAccount(root, { api, login }, signup, signal) {
   const heading = signup ? '회원가입' : '로그인';
   el('heading').textContent = heading;
   el('submit').textContent = signup ? '가입 신청' : heading;
-  el('password').minLength = signup ? 12 : 1;
+  el('password').minLength = signup ? 8 : 1;
   el('password').autocomplete = signup ? 'new-password' : 'current-password';
-  if (signup) el('hint').textContent = '아이디는 영문·숫자·밑줄 3~24자, 비밀번호는 12~128자로 입력해 주세요. 최종 관리자가 승인하면 로그인할 수 있어요.';
+  if (signup) el('hint').textContent = '아이디는 영문·숫자·밑줄 3~24자, 비밀번호는 8~128자로 입력해 주세요. 최종 관리자가 승인하면 로그인할 수 있어요.';
   root.querySelector('.account-tabs a[href="#/' + (signup ? 'signup' : 'login') + '"]').setAttribute('aria-current','page');
   el('account').addEventListener('submit', async event => {
     event.preventDefault();
