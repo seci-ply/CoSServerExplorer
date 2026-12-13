@@ -1,10 +1,12 @@
-import { bindLanguage, t } from './i18n.js';
+import { bindLanguage, t } from './i18n.js?v=ui3';
+import { mountHeader } from './header.js?v=logo4';
 import { API_ORIGIN } from '../config.js';
-import { mountAccount } from './account.js';
-import { mountServers } from './servers.js';
-import { mountAdmin } from './admin.js';
+import { mountAccount } from './account.js?v=ui3';
+import { mountServers } from './servers.js?v=ui3';
+import { mountAdmin } from './admin.js?v=ui3';
+import { mountProfile } from './profile.js?v=ui3';
 
-const titles = { signup: '회원가입', login: '로그인', servers: '크오소 서버 탐색기', admin: '회원 관리' };
+const titles = { signup: '회원가입', login: '로그인', servers: '크오소 서버 탐색기', admin: '회원 관리', profile: '내 프로필' };
 let session = null, view = null, expiryTimer;
 const storageKey = 'csf.session.' + new URL('../', import.meta.url).pathname + ':' + API_ORIGIN;
 
@@ -77,6 +79,7 @@ function show() {
   let name = location.hash.slice(2);
   if (!Object.hasOwn(titles, name)) name = session ? 'servers' : 'login';
   if (!session && !['login','signup'].includes(name)) name = 'login';
+  if (name === 'profile' && session?.role !== 'member') name = 'servers';
   if (session && (['login','signup'].includes(name) || (name === 'admin' && session.role !== 'admin'))) name = 'servers';
   if (location.hash !== '#/' + name) history.replaceState(null, '', '#/' + name);
   view?.abort();
@@ -85,9 +88,17 @@ function show() {
   const root = document.createElement('div');
   const id = ['signup','login'].includes(name) ? 'account' : name;
   root.append(document.querySelector('#view-' + id).content.cloneNode(true));
+  if (name === 'servers' && session.role === 'member') {
+    const profile = document.createElement('a');
+    profile.href = '#/profile';
+    profile.textContent = '내 프로필';
+    root.querySelector('#logout').before(profile);
+  }
   document.querySelector('#view').replaceChildren(root);
+  const updateHeader = mountHeader(root, signal);
   let refreshLanguage;
   bindLanguage(root, () => {
+    updateHeader();
     document.title = t(titles[name]) + ' · CSE';
     if (name === 'servers') {
       const username = session.username;
@@ -107,7 +118,8 @@ function show() {
       forget();
     }
   };
-  if (name === 'servers') refreshLanguage = mountServers(root, context, signal);
+  if (name === 'profile') refreshLanguage = mountProfile(root, context, signal, forget);
+  else if (name === 'servers') refreshLanguage = mountServers(root, context, signal);
   else if (name === 'admin') refreshLanguage = mountAdmin(root, context);
   else refreshLanguage = mountAccount(root, context, name === 'signup', signal);
 }

@@ -1,4 +1,4 @@
-import { t, errorText, formatDate } from './i18n.js';
+import { t, errorText, formatDate } from './i18n.js?v=ui3';
 export function mountServers(root, { api, logout, role }, signal) {
   const $ = id => root.querySelector('#' + id);
   root.querySelector('[data-admin]').hidden = role !== 'admin';
@@ -9,7 +9,10 @@ export function mountServers(root, { api, logout, role }, signal) {
   let realm = 'hardcore', order = 'Asc', servers = [], cursor = null, active = null;
   const metric = n => Number.isFinite(n) && n > 0;
 
+  const rowCache = new WeakMap();
   function serverRow(server) {
+    const cached = rowCache.get(server);
+    if (cached && cached.lang === document.documentElement.lang) return cached.row;
     const row = document.createElement('tr');
     function cell(text) {
       const td = document.createElement('td');
@@ -21,10 +24,11 @@ export function mountServers(root, { api, logout, role }, signal) {
     id.className = 'server-id';
     id.title = server.id;
     const population = cell(server.playing + ' / ' + server.maxPlayers);
-    const meter = document.createElement('div'), bar = document.createElement('i');
+    const meter = document.createElement('progress');
     meter.className = 'meter';
-    bar.style.width = (100 * server.playing / server.maxPlayers) + '%';
-    meter.append(bar);
+    meter.max = server.maxPlayers;
+    meter.value = server.playing;
+    meter.setAttribute('aria-hidden', 'true');
     population.append(meter);
     cell(metric(server.ping) ? server.ping + ' ms' : '—');
     cell(metric(server.fps) ? server.fps.toFixed(1) : '—');
@@ -42,6 +46,7 @@ export function mountServers(root, { api, logout, role }, signal) {
       catch { $('status').textContent = t('클립보드 복사 실패'); }
     };
     actions.append(join, copy);
+    rowCache.set(server, { row, lang: document.documentElement.lang });
     return row;
   }
 
@@ -57,7 +62,11 @@ export function mountServers(root, { api, logout, role }, signal) {
       if (sort === 'fps') return (b.fps ?? 0) - (a.fps ?? 0);
       return sort === 'desc' ? b.playing - a.playing : a.playing - b.playing;
     });
-    $('rows').replaceChildren(...rows.map(serverRow));
+    const list = $('rows');
+    const nodes = rows.map(serverRow);
+    if (nodes.length !== list.children.length || nodes.some((node, i) => node !== list.children[i])) {
+      list.replaceChildren(...nodes);
+    }
     $('count').textContent = servers.length;
     $('players').textContent = servers.reduce((sum, s) => sum + s.playing, 0).toLocaleString();
     const best = servers.reduce((value, s) => metric(s.ping) ? Math.min(value, s.ping) : value, Infinity);
@@ -65,6 +74,7 @@ export function mountServers(root, { api, logout, role }, signal) {
     $('resultCount').textContent = rows.length + ' / ' + servers.length + t('개 표시', ' shown');
     $('empty').hidden = rows.length > 0 || Boolean(active);
     $('more').hidden = !cursor;
+    $('servers').setAttribute('aria-busy', String(Boolean(active)));
     $('refresh').disabled = $('more').disabled = Boolean(active);
   }
 
@@ -106,6 +116,7 @@ export function mountServers(root, { api, logout, role }, signal) {
   }
 
   root.querySelectorAll('.realm').forEach(button => button.onclick = () => {
+    if (realm === button.dataset.realm) return;
     realm = button.dataset.realm;
     root.querySelectorAll('.realm').forEach(b => {
       b.classList.toggle('active', b === button);
@@ -113,7 +124,12 @@ export function mountServers(root, { api, logout, role }, signal) {
     });
     load({ reset: true });
   });
-  for (const id of ['min','max','ping','available']) $(id).oninput = render;
+  let frame;
+  function scheduleRender() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(render);
+  }
+  for (const id of ['min','max','ping','available']) $(id).oninput = scheduleRender;
   $('sort').onchange = () => {
     const next = $('sort').value === 'desc' ? 'Desc' : 'Asc';
     if (order === next) { render(); return; }
@@ -125,7 +141,7 @@ export function mountServers(root, { api, logout, role }, signal) {
   $('logout').onclick = async () => {
     try { await logout(); } catch (e) { $('status').textContent = e.message; }
   };
-  signal.addEventListener('abort', () => { active?.abort(); active = null; }, { once: true });
+  signal.addEventListener('abort', () => { cancelAnimationFrame(frame); active?.abort(); active = null; }, { once: true });
   load();
   return () => {
     render();

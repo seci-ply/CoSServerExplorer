@@ -1,4 +1,4 @@
-import { t, formatDate, errorText } from './i18n.js';
+import { t, formatDate, errorText } from './i18n.js?v=ui3';
 export function mountAdmin(root, { api, logout }) {
   const el = id => root.querySelector('#' + id);
   let cursor = null, busy = false;

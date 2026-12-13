@@ -1,4 +1,4 @@
-import { t, errorText } from './i18n.js';
+import { t, errorText } from './i18n.js?v=ui3';
 export function mountAccount(root, { api, login }, signup, signal) {
   const el = id => root.querySelector('#' + id);
   function refreshLanguage() {

@@ -1,4 +1,28 @@
 const labels = {
+  "공개 서버": "Public servers",
+  "렐름": "Realms",
+  "서버 목록": "Servers",
+  "안내": "About",
+  "내 프로필": "My profile",
+  "가입일": "Signed up",
+  "승인일": "Approved",
+  "최근 로그인": "Last login",
+  "누적 조회": "Total views",
+  "비밀번호 변경": "Change password",
+  "현재 비밀번호": "Current password",
+  "새 비밀번호 (8~128자)": "New password (8–128 characters)",
+  "새 비밀번호 확인": "Confirm new password",
+  "변경하면 모든 기기에서 로그아웃됩니다.": "Changing your password signs you out on all devices.",
+  "회원 탈퇴": "Delete account",
+  "신청 7일 후 계정과 조회 기록이 삭제됩니다. 그 전까지 이곳에서 취소할 수 있습니다.": "Your account and view history will be deleted 7 days after your request. You can cancel here before then.",
+  "탈퇴 예약": "Schedule deletion",
+  "탈퇴 취소": "Cancel deletion",
+  "현재 비밀번호가 일치하지 않습니다.": "Your current password is incorrect.",
+  "현재 비밀번호를 입력해 주세요.": "Enter your current password.",
+  "새 비밀번호는 8~128자로 입력해 주세요.": "Use 8–128 characters for the new password.",
+  "현재 비밀번호와 다른 비밀번호를 입력해 주세요.": "Choose a password different from your current one.",
+  "새 비밀번호가 일치하지 않습니다.": "The new passwords do not match.",
+  "탈퇴 예약을 취소했습니다.": "Account deletion canceled.",
   "로그인": "Sign in",
   "회원가입": "Sign up",
   "승인받은 아이디로 로그인해 주세요.": "Sign in with an approved account.",
@@ -120,22 +144,68 @@ export function bindLanguage(root, update) {
       bindings.push(() => element.setAttribute(attribute, t(label)));
     }
   }
-  const selector = document.createElement('select');
+  const selector = document.createElement('div');
   selector.className = 'language';
-  selector.add(new Option('한국어', 'ko'));
-  selector.add(new Option('English', 'en'));
-  selector.value = language;
-  root.querySelector('.nav').append(selector);
+  selector.innerHTML = `
+    <button type="button" class="language-trigger" aria-expanded="false" aria-controls="language-options">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5"/>
+        <ellipse cx="12" cy="12" rx="4.3" ry="9.5"/>
+        <path d="M2.5 12h19M4 7.2q8 3 16 0M4 16.8q8-3 16 0"/>
+      </svg>
+    </button>
+    <div id="language-options" role="group" hidden>
+      <button type="button" lang="ko">한국어</button>
+      <button type="button" lang="en">English</button>
+    </div>`;
+  const trigger = selector.querySelector('.language-trigger');
+  const popup = selector.querySelector('#language-options');
+  const choices = popup.querySelectorAll('button');
+  root.querySelector('.tools').prepend(selector);
   function apply() {
     document.documentElement.lang = language;
-    selector.setAttribute('aria-label', t('언어', 'Language'));
+    trigger.title = t('언어 선택', 'Choose language');
+    trigger.setAttribute('aria-label', trigger.title);
+    popup.setAttribute('aria-label', trigger.title);
+    for (const choice of choices) choice.setAttribute('aria-pressed', String(choice.lang === language));
     for (const refresh of bindings) refresh();
     update();
   }
-  selector.onchange = () => {
-    language = selector.value;
-    try { localStorage.setItem(key, language); } catch { /* Storage unavailable. */ }
-    apply();
+  function closePopup() {
+    popup.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+  trigger.onclick = () => {
+    if (!popup.hidden) return closePopup();
+    popup.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    popup.querySelector('[aria-pressed="true"]').focus();
+  };
+  for (const choice of choices) {
+    choice.onclick = () => {
+      closePopup();
+      trigger.focus();
+      if (choice.lang === language) return;
+      language = choice.lang;
+      try { localStorage.setItem(key, language); } catch { /* Storage unavailable. */ }
+      apply();
+    };
+  }
+  selector.onkeydown = event => {
+    if (popup.hidden) return;
+    if (event.key === 'Escape') {
+      closePopup();
+      trigger.focus();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      choices[event.target === choices[0] ? 1 : 0].focus();
+    }
+  };
+  root.addEventListener('pointerdown', event => {
+    if (!selector.contains(event.target)) closePopup();
+  });
+  selector.onfocusout = event => {
+    if (event.relatedTarget && !selector.contains(event.relatedTarget)) closePopup();
   };
   apply();
 }

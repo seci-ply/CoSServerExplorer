@@ -1,18 +1,22 @@
 <!doctype html>
 <html lang="ko"><head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://*.workers.dev">
-  <title>크오소 서버 탐색기</title>
-  <link rel="stylesheet" href="./assets/style.css"><link rel="stylesheet" href="./assets/account.css?v=members2">
-  <script type="module" src="./assets/main.js?v=members2"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://*.workers.dev">
+<script src="./assets/theme.js"></script>
+<link rel="icon" type="image/png" href="./imagea.png">
+<title>크오소 서버 탐색기</title>
+<link rel="stylesheet" href="./assets/style.css?v=logo4"><link rel="stylesheet" href="./assets/account.css?v=logo4">
+<script type="module" src="./assets/main.js?v=logo4"></script>
 </head><body><noscript>서버 탐색기를 사용하려면 자바스크립트를 켜 주세요.</noscript><div id="view"></div>
 <template id="view-account">
-<header><div class="wrap nav"><a class="brand" href="#/servers">CSE</a></div></header>
+<header><div class="wrap nav"><a class="brand" href="#/servers" aria-label="CSE"><img width="96" height="96" src="./imagea.png" alt="CSE"></a><nav aria-label="계정" class="account-tabs"><a href="#/login">로그인</a><a href="#/signup">회원가입</a></nav></div></header>
 <main class="account-layout">
 <section aria-labelledby="heading" class="account-card">
-<nav aria-label="계정" class="account-tabs"><a href="#/login">로그인</a><a href="#/signup">회원가입</a></nav>
-<h1 id="heading">로그인</h1>
+
+<h1>크오소 서버 탐색기</h1>
+<div class="mascot" aria-hidden="true"><img width="200" height="200" src="./imagea.png" alt=""></div>
+<h2 id="heading">로그인</h2>
 <p id="hint">승인받은 아이디로 로그인해 주세요.</p>
 <noscript>로그인하려면 자바스크립트를 켜 주세요.</noscript>
 <form id="account" method="post">
@@ -31,192 +35,149 @@
 <template id="view-servers">
 <header>
 <div class="wrap nav">
-<a class="brand" href="#/servers">
-     CSE
-</a>
+<a class="brand" href="#/servers" aria-label="CSE"><img width="96" height="96" src="./imagea.png" alt="CSE"></a>
 <nav>
-<a data-scroll="realms" href="#realms">
-      Realms
-     </a>
-<a data-scroll="servers" href="#servers">
-      Servers
-     </a>
-<a data-scroll="about" href="#about">
-      About
-     </a>
+<a data-scroll="realms" href="#realms">렐름</a>
+<a data-scroll="servers" href="#servers">서버 목록</a>
+<a data-scroll="about" href="#about">안내</a>
 <a href="#/admin" data-admin hidden>회원 관리</a>
-<button class="logout" id="logout" type="button">
-      로그아웃
-     </button>
+<button class="logout" id="logout" type="button">로그아웃</button>
 </nav>
 </div>
 </header>
 <main class="wrap">
 <section class="hero">
-<div aria-hidden="true" class="hero-mark">
-</div>
-<h1>
-     크오소 서버 탐색기
-    </h1>
+
+<h1>크오소 서버 탐색기</h1>
+<div class="mascot" aria-hidden="true"><img width="200" height="200" src="./imagea.png" alt=""></div>
 <p id="welcome"></p>
 </section>
 <div aria-label="렐름 선택" class="realms" id="realms" role="group">
 <button aria-pressed="true" class="realm active" data-realm="hardcore">
-<span class="realm-icon">
-      ⚔
-     </span>
+<span class="realm-icon">⚔</span>
 <span>
-<strong>
-       Hardcore Realm
-      </strong>
-<small>
-       하드코어 렐름
-      </small>
+<strong>Hardcore Realm</strong>
+
 </span>
-<span class="indicator">
-</span>
+
 </button>
 <button aria-pressed="false" class="realm" data-realm="trade">
-<span class="realm-icon">
-      ⇄
-     </span>
+<span class="realm-icon">⇄</span>
 <span>
-<strong>
-       Trade Realm
-      </strong>
-<small>
-       거래 렐름
-      </small>
+<strong>Trade Realm</strong>
+
 </span>
-<span class="indicator">
-</span>
+
 </button>
 </div>
 <section class="stats">
 <article>
-<small>
-      조회된 서버
-     </small>
-<strong id="count">
-      —
-     </strong>
+<small>조회된 서버</small>
+<strong id="count">—</strong>
 </article>
 <article>
-<small>
-      조회된 접속 인원
-     </small>
-<strong id="players">
-      —
-     </strong>
+<small>조회된 접속 인원</small>
+<strong id="players">—</strong>
 </article>
 <article>
-<small>
-      최저 API Ping
-     </small>
-<strong id="bestPing">
-      —
-     </strong>
+<small>최저 API Ping</small>
+<strong id="bestPing">—</strong>
 </article>
 </section>
-<h2 class="section-title" id="servers">
-    Public Servers
-   </h2>
-<section class="panel">
+<section id="servers" class="panel">
 <div class="panel-head">
 <div>
-<h2>
-       Public servers
-      </h2>
-<p id="status" role="status">
-       데이터 연결 준비 중
-      </p>
+<h2>공개 서버</h2>
+<p id="status" role="status">데이터 연결 준비 중</p>
 </div>
-<button class="primary" id="refresh">
-      ↻ 새로고침
-     </button>
+<button class="primary" id="refresh">↻ 새로고침</button>
 </div>
 <div class="filters">
-<label>
-      최소 인원
-      <input id="min" min="0" type="number" value="0"/>
+<label>최소 인원<input id="min" min="0" type="number" value="0"/>
 </label>
-<label>
-      최대 인원
-      <input id="max" min="0" type="number" value="85"/>
+<label>최대 인원<input id="max" min="0" type="number" value="85"/>
 </label>
-<label>
-      최대 Ping (ms)
-      <input id="ping" min="0" placeholder="제한 없음" type="number"/>
+<label>최대 Ping (ms)<input id="ping" min="0" placeholder="제한 없음" type="number"/>
 </label>
-<label>
-      정렬
-      <select id="sort">
-<option value="asc">
-        인원 적은 순
-       </option>
-<option value="desc">
-        인원 많은 순
-       </option>
-<option value="ping">
-        Ping 낮은 순
-       </option>
-<option value="fps">
-        FPS 높은 순
-       </option>
+<label>정렬<select id="sort">
+<option value="asc">인원 적은 순</option>
+<option value="desc">인원 많은 순</option>
+<option value="ping">Ping 낮은 순</option>
+<option value="fps">FPS 높은 순</option>
 </select>
 </label>
 <label class="check">
-<input checked="" id="available" type="checkbox"/>
-      빈자리 있는 서버만
-     </label>
+<input checked="" id="available" type="checkbox"/>빈자리 있는 서버만</label>
 </div>
 <div class="table-scroll">
 <table>
 <thead>
 <tr>
-<th>
-         SERVER ID
-        </th>
-<th>
-         PLAYERS
-        </th>
-<th>
-         API PING
-        </th>
-<th>
-         FPS
-        </th>
-<th>
-         JOIN
-        </th>
+<th>SERVER ID</th>
+<th>PLAYERS</th>
+<th>API PING</th>
+<th>FPS</th>
+<th>JOIN</th>
 </tr>
 </thead>
 <tbody id="rows">
 </tbody>
 </table>
 </div>
-<div class="empty" hidden="" id="empty">
-     조건에 맞는 서버가 없습니다.
-    </div>
+<div class="empty" hidden="" id="empty">조건에 맞는 서버가 없습니다.</div>
 <div class="panel-foot">
-<span id="resultCount">
-      0개 표시
-     </span>
-<button class="secondary" hidden="" id="more">
-      다음 서버 불러오기
-     </button>
+<span id="resultCount">0개 표시</span>
+<button class="secondary" hidden="" id="more">다음 서버 불러오기</button>
 </div>
 </section>
-<p class="note" id="about">
-    API Ping은 실제 클라이언트 지연시간과 다를 수 있습니다. 서버 정보는 조회 시점 기준이며 접속 가능 여부는 변경될 수 있습니다.
-   </p>
+<p class="note" id="about">API Ping은 실제 클라이언트 지연시간과 다를 수 있습니다. 서버 정보는 조회 시점 기준이며 접속 가능 여부는 변경될 수 있습니다.</p>
 </main>
-<footer class="wrap">
-   CoS Server Browser · Unofficial community project
-  </footer>
+<footer class="wrap">CoS Server Browser · Unofficial community project</footer>
+</template>
+<template id="view-profile">
+<header><div class="wrap nav"><a class="brand" href="#/servers" aria-label="CSE"><img width="96" height="96" src="./imagea.png" alt="CSE"></a>
+<nav><a href="#/servers">서버 탐색기</a><button class="logout" id="logout">로그아웃</button></nav>
+</div></header>
+<main class="wrap profile">
+<h1>내 프로필</h1>
+<p id="feedback" role="status"></p>
+<div id="profile-content" hidden>
+<section class="panel">
+<h2 id="profile-id"></h2>
+<dl>
+<div><dt>가입일</dt><dd id="created"></dd></div>
+<div><dt>승인일</dt><dd id="approved"></dd></div>
+<div><dt>최근 로그인</dt><dd id="last-login"></dd></div>
+<div><dt>누적 조회</dt><dd id="views"></dd></div>
+</dl>
+</section>
+<section class="panel">
+<h2>비밀번호 변경</h2>
+<p>변경하면 모든 기기에서 로그아웃됩니다.</p>
+<form id="password-form" method="post">
+<label>현재 비밀번호<input id="current" type="password" autocomplete="current-password" maxlength="128" required></label>
+<label>새 비밀번호 (8~128자)<input id="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+<label>새 비밀번호 확인<input id="repeat" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+<p id="password-result" role="status"></p>
+<button class="primary">비밀번호 변경</button>
+</form>
+</section>
+<section class="panel">
+<h2>회원 탈퇴</h2>
+<p>신청 7일 후 계정과 조회 기록이 삭제됩니다. 그 전까지 이곳에서 취소할 수 있습니다.</p>
+<form id="deletion-form" method="post">
+<label>현재 비밀번호<input id="verify-delete" type="password" autocomplete="current-password" maxlength="128" required></label>
+<button class="secondary danger">탈퇴 예약</button>
+</form>
+<p id="deadline"></p>
+<button id="cancel-delete" class="secondary" hidden>탈퇴 취소</button>
+<p id="deletion-result" role="status"></p>
+</section>
+</div>
+</main>
 </template>
 <template id="view-admin">
-<header><div class="wrap nav"><a class="brand" href="#/servers">CSE</a>
+<header><div class="wrap nav"><a class="brand" href="#/servers" aria-label="CSE"><img width="96" height="96" src="./imagea.png" alt="CSE"></a>
 <nav><a href="#/servers">서버 탐색기</a><button class="logout" id="signout">로그아웃</button></nav>
 </div></header>
 <main class="wrap approval-layout">
