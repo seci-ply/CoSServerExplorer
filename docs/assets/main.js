@@ -105,9 +105,6 @@ function show() {
   root.append(document.querySelector('#view-' + id).content.cloneNode(true));
   let profileLink;
   if (session?.role === 'member') {
-    const brand = root.querySelector('.brand');
-    const identity = document.createElement('div');
-    identity.className = 'identity';
     const profile = document.createElement('a');
     profileLink = profile;
     profile.href = '#/profile';
@@ -117,11 +114,10 @@ function show() {
       stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="7.5" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/>
     </svg><span></span>`;
-    brand.replaceWith(identity);
-    identity.append(brand, profile);
   }
   document.querySelector('#view').replaceChildren(root);
   const updateHeader = mountHeader(root, signal);
+  if (profileLink) root.querySelector('.tools').append(profileLink);
   let refreshLanguage;
   bindLanguage(root, () => {
     updateHeader();
