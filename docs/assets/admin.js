@@ -1,3 +1,4 @@
+import { t, formatDate, errorText } from './i18n.js';
 export function mountAdmin(root, { api, logout }) {
   const el = id => root.querySelector('#' + id);
   let cursor = null, busy = false;
@@ -6,7 +7,7 @@ export function mountAdmin(root, { api, logout }) {
   async function jsonApi(path, payload) {
     const res = await api(path, { payload });
     const body = await res.json();
-    if (!res.ok) throw new Error(body.error || '요청을 처리하지 못했습니다.');
+    if (!res.ok) throw new Error(body.error || t('요청을 처리하지 못했습니다.'));
     return body;
   }
 
@@ -14,10 +15,10 @@ export function mountAdmin(root, { api, logout }) {
     const li = document.createElement('li');
     const info = document.createElement('div'), id = document.createElement('strong'), time = document.createElement('small');
     id.textContent = item.username;
-    time.textContent = new Date(item.createdAt).toLocaleString('ko-KR') + ' 신청';
+    time.textContent = t('신청일 · ', 'Requested · ') + formatDate(item.createdAt);
     info.append(id, time);
     const actions = document.createElement('div');
-    for (const [status, label] of [['approved','승인'],['rejected','거절']]) {
+    for (const [status, label] of [['approved',t('승인')],['rejected',t('거절')]]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = status === 'approved' ? 'primary' : 'secondary';
@@ -50,22 +51,23 @@ export function mountAdmin(root, { api, logout }) {
       for (const item of data.items) rows.set(item.id, item);
       cursor = data.next;
       render();
-      el('status').textContent = rows.size ? '대기 신청 ' + rows.size + '건 표시' : '대기 중인 가입 신청이 없습니다.';
-    } catch (e) { el('status').textContent = e.message; }
+      queueStatus();
+    } catch (e) { el('status').textContent = errorText(e.message); }
     finally { lock(false); }
   }
 
   async function decide(item, status, label) {
     if (busy) return;
-    if (status === 'rejected' && !confirm(item.username + '의 가입 신청을 거절할까요?')) return;
+    if (status === 'rejected' && !confirm(t(item.username + '의 가입 신청을 거절할까요?', 'Decline the request from ' + item.username + '?'))) return;
     lock(true);
     try {
       await jsonApi('/api/admin/decision', { id: item.id, status });
       rows.delete(item.id);
       render();
       if (status === 'approved') await loadMembers();
-      el('status').textContent = item.username + ' · ' + label + ' 완료' + (!rows.size && !cursor ? ' · 대기 중인 신청이 없습니다.' : '');
-    } catch (e) { el('status').textContent = e.message; }
+      el('status').textContent = t(item.username + ' · ' + (status === 'approved' ? '승인' : '거절') + ' 완료',
+        item.username + (status === 'approved' ? ' approved' : ' declined'));
+    } catch (e) { el('status').textContent = errorText(e.message); }
     finally { lock(false); }
   }
 
@@ -73,7 +75,7 @@ export function mountAdmin(root, { api, logout }) {
   el('more').onclick = () => load(true);
   el('signout').onclick = async () => {
     try { await logout(); }
-    catch (e) { el('status').textContent = e.message; }
+    catch (e) { el('status').textContent = errorText(e.message); }
   };
   let memberCursor = null, memberBusy = false, currentSearch = '';
   const memberRows = new Map();
@@ -90,16 +92,47 @@ export function mountAdmin(root, { api, logout }) {
     for (const item of memberRows.values()) {
       const li = document.createElement('li'), info = document.createElement('div');
       const name = document.createElement('strong'), detail = document.createElement('small');
-      name.textContent = item.username + (item.suspended ? ' · 정지됨' : ' · 활성');
-      const last = item.lastViewAt ? new Date(item.lastViewAt).toLocaleString('ko-KR') : '없음';
-      detail.textContent = '누적 조회 ' + item.views.toLocaleString('ko-KR') + '회 · 최근 조회 ' + last;
+      name.textContent = item.username + (item.suspended ? t(' · 정지됨', ' · Suspended') : t(' · 활성', ' · Active'));
+      const count = item.views.toLocaleString();
+      detail.textContent = t('누적 조회 ' + count + '회 · 최근 조회 ', 'Views: ' + count + ' · Last view: ') + formatDate(item.lastViewAt);
       info.append(name, detail);
+
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = t('계정 상세', 'Account details');
+      const fields = document.createElement('dl');
+      for (const [label, value] of [
+        [t('가입일', 'Signed up'), formatDate(item.createdAt)],
+        [t('승인일', 'Approved'), formatDate(item.approvedAt)],
+        [t('최근 로그인', 'Last login'), formatDate(item.lastLoginAt)],
+        [t('로그인 횟수 (집계 시작 후)', 'Logins since tracking began'), item.logins ?? '—'],
+        [t('최근 정지·해제', 'Last suspension or restoration'), formatDate(item.statusChangedAt)]
+      ]) {
+        const term = document.createElement('dt'), description = document.createElement('dd');
+        term.textContent = label;
+        description.textContent = value;
+        fields.append(term, description);
+      }
+      details.append(summary, fields);
+      if (!item.suspended) {
+        const revoke = document.createElement('button');
+        revoke.className = 'secondary';
+        revoke.textContent = t('모든 기기에서 로그아웃', 'Sign out all devices');
+        revoke.onclick = () => changeAccess(item, true);
+        details.append(revoke);
+      }
+      details.open = expanded.has(item.id);
+      details.ontoggle = () => {
+        if (!details.isConnected) return;
+        if (details.open) expanded.add(item.id);
+        else expanded.delete(item.id);
+      };
       const button = document.createElement('button');
       button.className = 'secondary';
-      button.textContent = item.suspended ? '정지 해제' : '정지';
+      button.textContent = item.suspended ? t('정지 해제') : t('정지');
       button.setAttribute('aria-label', item.username + ' ' + button.textContent);
-      button.onclick = () => setSuspension(item);
-      li.append(info, button);
+      button.onclick = () => changeAccess(item, false);
+      li.append(info, button, details);
       list.append(li);
     }
     el('member-more').hidden = memberCursor === null;
@@ -119,23 +152,37 @@ export function mountAdmin(root, { api, logout }) {
       currentSearch = query;
       memberCursor = data.next;
       renderMembers();
-      el('member-status').textContent = memberRows.size ? memberRows.size + '명 표시' : '표시할 회원이 없습니다.';
-    } catch (err) { el('member-status').textContent = err.message; }
+      memberStatus();
+    } catch (err) { el('member-status').textContent = errorText(err.message); }
     finally { lockMembers(false); }
   }
 
-  async function setSuspension(item) {
+  const expanded = new Set();
+  function queueStatus() {
+    el('status').textContent = rows.size
+      ? t('대기 신청 ' + rows.size + '건 표시', 'Pending requests shown: ' + rows.size)
+      : t('대기 중인 가입 신청이 없습니다.');
+  }
+
+  function memberStatus() {
+    el('member-status').textContent = memberRows.size
+      ? t(memberRows.size + '명 표시', 'Members shown: ' + memberRows.size)
+      : t('표시할 회원이 없습니다.');
+  }
+
+  async function changeAccess(item, revoke) {
     const suspended = !item.suspended;
-    const label = suspended ? '정지' : '정지 해제';
-    if (memberBusy || !confirm(item.username + ' 계정을 ' + label + '할까요?')) return;
+    const label = revoke ? t('전체 로그아웃', 'Sign out all devices') : suspended ? t('정지') : t('정지 해제');
+    if (memberBusy || !confirm(item.username + ' · ' + label + '?')) return;
     lockMembers(true);
     try {
-      await jsonApi('/api/admin/suspension', { id: item.id, revision: item.revision, suspended });
-      item.suspended = suspended;
-      item.revision++;
+      const payload = { id: item.id, revision: item.revision };
+      if (!revoke) payload.suspended = suspended;
+      const result = await jsonApi(revoke ? '/api/admin/revoke' : '/api/admin/suspension', payload);
+      Object.assign(item, result);
       renderMembers();
-      el('member-status').textContent = item.username + ' 계정 ' + label + ' 완료';
-    } catch (err) { el('member-status').textContent = err.message; }
+      el('member-status').textContent = item.username + ' · ' + label + t(' 완료', ' completed');
+    } catch (err) { el('member-status').textContent = errorText(err.message); }
     finally { lockMembers(false); }
   }
 
@@ -144,4 +191,12 @@ export function mountAdmin(root, { api, logout }) {
   el('member-more').onclick = () => loadMembers(true);
   load();
   loadMembers();
+  return () => {
+    render();
+    renderMembers();
+    queueStatus();
+    memberStatus();
+    lock(busy);
+    lockMembers(memberBusy);
+  };
 }

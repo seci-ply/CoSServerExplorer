@@ -1,3 +1,4 @@
+import { t, errorText, formatDate } from './i18n.js';
 export function mountServers(root, { api, logout, role }, signal) {
   const $ = id => root.querySelector('#' + id);
   root.querySelector('[data-admin]').hidden = role !== 'admin';
@@ -30,15 +31,15 @@ export function mountServers(root, { api, logout, role }, signal) {
     const actions = cell('');
     const link = 'roblox://placeId=' + realms[realm] + '&gameInstanceId=' + encodeURIComponent(server.id);
     const join = document.createElement('button'), copy = document.createElement('button');
-    join.textContent = '접속 ↗';
+    join.textContent = t('접속 ↗');
     join.className = 'join';
     join.disabled = server.playing >= server.maxPlayers;
     join.onclick = () => { location.href = link; };
-    copy.textContent = '복사';
+    copy.textContent = t('복사');
     copy.className = 'copy';
     copy.onclick = async () => {
-      try { await navigator.clipboard.writeText(link); copy.textContent = '완료'; }
-      catch { $('status').textContent = '클립보드 복사 실패'; }
+      try { await navigator.clipboard.writeText(link); copy.textContent = t('완료'); }
+      catch { $('status').textContent = t('클립보드 복사 실패'); }
     };
     actions.append(join, copy);
     return row;
@@ -61,10 +62,16 @@ export function mountServers(root, { api, logout, role }, signal) {
     $('players').textContent = servers.reduce((sum, s) => sum + s.playing, 0).toLocaleString();
     const best = servers.reduce((value, s) => metric(s.ping) ? Math.min(value, s.ping) : value, Infinity);
     $('bestPing').textContent = Number.isFinite(best) ? best + ' ms' : '—';
-    $('resultCount').textContent = rows.length + ' / ' + servers.length + '개 표시';
+    $('resultCount').textContent = rows.length + ' / ' + servers.length + t('개 표시', ' shown');
     $('empty').hidden = rows.length > 0 || Boolean(active);
     $('more').hidden = !cursor;
     $('refresh').disabled = $('more').disabled = Boolean(active);
+  }
+
+  let statusLabel;
+  function setStatus(label) {
+    statusLabel = label;
+    $('status').textContent = label();
   }
 
   async function load({ append = false, reset = false } = {}) {
@@ -74,7 +81,7 @@ export function mountServers(root, { api, logout, role }, signal) {
     active = controller;
     if (reset) { servers = []; cursor = null; }
     render();
-    $('status').textContent = '서버 조회 중…';
+    setStatus(() => t('서버 조회 중…'));
     const params = new URLSearchParams({ realm, order });
     if (append) params.set('cursor', cursor);
     try {
@@ -82,15 +89,17 @@ export function mountServers(root, { api, logout, role }, signal) {
       const body = await res.json();
       if (controller !== active) return;
       const retry = Number(res.headers.get('Retry-After'));
-      const delay = retry > 0 ? ' · ' + retry + '초 후 재시도' : '';
-      if (!res.ok) throw new Error((body.error || '조회 실패') + delay);
+      const delay = () => retry > 0 ? t(' · ' + retry + '초 후 재시도', ' · Retry in ' + retry + 's') : '';
+      if (!res.ok) {
+        setStatus(() => errorText(body.error || '조회 실패') + delay());
+        return;
+      }
       const combined = append ? [...servers, ...body.data] : body.data;
       servers = [...new Map(combined.map(s => [s.id, s])).values()];
       cursor = body.nextPageCursor || null;
-      const date = new Date(body.fetchedAt).toLocaleString('ko-KR');
-      $('status').textContent = (body.stale ? '마지막 저장 결과 · ' : '조회 완료 · ') + date + delay;
+      setStatus(() => (body.stale ? t('마지막 저장 결과 · ', 'Cached · ') : t('조회 완료 · ', 'Updated · ')) + formatDate(body.fetchedAt) + delay());
     } catch (err) {
-      if (active === controller) $('status').textContent = '조회 실패 · ' + err.message;
+      if (active === controller) setStatus(() => t('조회 실패', 'Request failed') + ' · ' + errorText(err.message));
     } finally {
       if (controller === active) { active = null; render(); }
     }
@@ -118,4 +127,8 @@ export function mountServers(root, { api, logout, role }, signal) {
   };
   signal.addEventListener('abort', () => { active?.abort(); active = null; }, { once: true });
   load();
+  return () => {
+    render();
+    if (statusLabel) $('status').textContent = statusLabel();
+  };
 }

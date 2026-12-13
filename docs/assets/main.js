@@ -1,3 +1,4 @@
+import { bindLanguage, t } from './i18n.js';
 import { API_ORIGIN } from '../config.js';
 import { mountAccount } from './account.js';
 import { mountServers } from './servers.js';
@@ -42,7 +43,7 @@ function forget() {
 function login(data) {
   if (!validIdentity(data) ||
       !Number.isInteger(data.expiresIn) || data.expiresIn < 1 || data.expiresIn > 3600) {
-    throw new Error('로그인 응답을 확인할 수 없습니다.');
+    throw new Error(t('로그인 응답을 확인할 수 없습니다.'));
   }
   session = { token: data.token, role: data.role, username: data.username, expiresAt: Date.now() + data.expiresIn * 1000 };
   try { sessionStorage.setItem(storageKey, JSON.stringify(session)); } catch { /* Keep the in-memory session. */ }
@@ -52,10 +53,10 @@ function login(data) {
 }
 
 async function request(path, { payload, signal } = {}) {
-  if (!API_ORIGIN) throw new Error('docs/config.js에 새 Worker 주소를 설정해 주세요.');
+  if (!API_ORIGIN) throw new Error(t('docs/config.js에 새 Worker 주소를 설정해 주세요.'));
   const url = new URL(path, API_ORIGIN);
   if (url.protocol !== 'https:' || url.origin !== API_ORIGIN || !url.pathname.startsWith('/api/')) {
-    throw new Error('API 주소 설정을 확인해 주세요.');
+    throw new Error(t('API 주소 설정을 확인해 주세요.'));
   }
   const current = session;
   const headers = {};
@@ -67,7 +68,7 @@ async function request(path, { payload, signal } = {}) {
     cache: 'no-store', redirect: 'error', signal: signal ? AbortSignal.any([timeout,signal]) : timeout });
   if (res.status === 401 && current && current === session) {
     forget();
-    throw new Error('세션이 만료되었습니다. 다시 로그인해 주세요.');
+    throw new Error(t('세션이 만료되었습니다. 다시 로그인해 주세요.'));
   }
   return res;
 }
@@ -85,7 +86,16 @@ function show() {
   const id = ['signup','login'].includes(name) ? 'account' : name;
   root.append(document.querySelector('#view-' + id).content.cloneNode(true));
   document.querySelector('#view').replaceChildren(root);
-  document.title = titles[name] + ' · CSF';
+  let refreshLanguage;
+  bindLanguage(root, () => {
+    document.title = t(titles[name]) + ' · CSE';
+    if (name === 'servers') {
+      const username = session.username;
+      root.querySelector('#welcome').textContent = username
+        ? t(username + '님 환영합니다!', 'Welcome, ' + username + '!') : t('환영합니다!', 'Welcome!');
+    }
+    refreshLanguage?.();
+  });
   window.scrollTo(0,0);
   const context = {
     role: session?.role,
@@ -93,17 +103,13 @@ function show() {
     api: (path, opts = {}) => request(path, { ...opts, signal: opts.signal ? AbortSignal.any([signal,opts.signal]) : signal }),
     logout: async () => {
       const res = await request('/api/auth/logout', { payload: {} });
-      if (!res.ok) throw new Error('로그아웃에 실패했습니다. 다시 시도해 주세요.');
+      if (!res.ok) throw new Error(t('로그아웃에 실패했습니다. 다시 시도해 주세요.'));
       forget();
     }
   };
-  if (name === 'servers') {
-    root.querySelector('#welcome').textContent = session.username
-      ? session.username + '님 환영합니다!' : '환영합니다!';
-    mountServers(root, context, signal);
-  }
-  else if (name === 'admin') mountAdmin(root, context);
-  else mountAccount(root, context, name === 'signup', signal);
+  if (name === 'servers') refreshLanguage = mountServers(root, context, signal);
+  else if (name === 'admin') refreshLanguage = mountAdmin(root, context);
+  else refreshLanguage = mountAccount(root, context, name === 'signup', signal);
 }
 window.addEventListener('hashchange', show);
 window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
