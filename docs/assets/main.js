@@ -1,7 +1,7 @@
 import { bindLanguage, t } from './i18n.js?v=ui3';
 import { mountHeader } from './header.js?v=logo4';
 import { API_ORIGIN } from '../config.js';
-import { mountAccount } from './account.js?v=ui3';
+import { mountAccount } from './account.js?v=terms1';
 import { mountServers } from './servers.js?v=ui3';
 import { mountAdmin } from './admin.js?v=ui3';
 import { mountProfile } from './profile.js?v=profile5';

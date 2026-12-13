@@ -6,8 +6,8 @@
 <script src="./assets/theme.js"></script>
 <link rel="icon" type="image/png" href="./imagea.png">
 <title>크오소 서버 탐색기</title>
-<link rel="stylesheet" href="./assets/style.css?v=right7"><link rel="stylesheet" href="./assets/account.css?v=logo4">
-<script type="module" src="./assets/main.js?v=right7"></script>
+<link rel="stylesheet" href="./assets/style.css?v=right7"><link rel="stylesheet" href="./assets/account.css?v=terms1">
+<script type="module" src="./assets/main.js?v=terms1"></script>
 </head><body><noscript>서버 탐색기를 사용하려면 자바스크립트를 켜 주세요.</noscript><div id="view"></div>
 <template id="view-account">
 <header><div class="wrap nav"><a class="brand" href="#/servers" aria-label="CSE"><img width="96" height="96" src="./imagea.png" alt="CSE"></a><nav aria-label="계정" class="account-tabs"><a href="#/login">로그인</a><a href="#/signup">회원가입</a></nav></div></header>
@@ -24,6 +24,26 @@
 <input autocapitalize="none" autocomplete="username" id="username" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" required="" spellcheck="false" title="영문, 숫자, 밑줄 3~24자" type="text"/>
 <label for="password">비밀번호</label>
 <input autocomplete="current-password" id="password" maxlength="128" required="" type="password"/>
+<section id="terms" hidden aria-labelledby="terms-title">
+  <h3 id="terms-title"><span lang="ko">계정 이용 약관</span><span lang="en">Account terms of use</span></h3>
+  <div lang="ko">
+    <p>기타 이용 조건은 <strong>@Darth Vader</strong>와 협의 후 이용할 수 있습니다.</p>
+    <ul><li>운영상의 사정에 따라 서비스가 언제든지 종료될 수 있습니다.</li>
+    <li>원활한 운영을 위해 각 사용자의 조회 데이터가 수집될 수 있습니다.</li></ul>
+    <p>다음 행위가 확인되면 계정 정지 등의 조치를 취할 수 있습니다.</p>
+    <ul><li>계정 공유</li><li>비정상적 이용</li><li>서비스 악용</li></ul>
+  </div>
+  <div lang="en">
+    <p>For other terms of use, reach an agreement with <strong>@Darth Vader</strong> before using the service.</p>
+    <ul><li>The service may end at any time for operational reasons.</li>
+    <li>We may collect each user's server lookup data to keep the service running smoothly.</li></ul>
+    <p>The following activities may result in account suspension or other action.</p>
+    <ul><li>Account sharing</li><li>Abnormal use</li><li>Abuse of the service</li></ul>
+  </div>
+  <label class="check"><input type="checkbox" id="agree" disabled required autocomplete="off">
+    <span lang="ko">계정 이용 약관에 동의합니다 (필수)</span><span lang="en">I agree to the account terms of use (required)</span>
+  </label>
+</section>
 <button class="primary" id="submit" type="submit">로그인</button>
 </form>
 <p aria-live="polite" id="message" role="status"></p>

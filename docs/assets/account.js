@@ -1,6 +1,9 @@
 import { t, errorText } from './i18n.js?v=ui3';
 export function mountAccount(root, { api, login }, signup, signal) {
   const el = id => root.querySelector('#' + id);
+  el('terms').hidden = !signup;
+  el('agree').disabled = !signup;
+  el('agree').checked = false;
   function refreshLanguage() {
     if (el('account').hidden) {
       el('heading').textContent = t('승인 대기 중');
@@ -21,6 +24,10 @@ export function mountAccount(root, { api, login }, signup, signal) {
     event.preventDefault();
     const button = el('submit'), message = el('message');
     if (button.disabled) return;
+    if (signup && !el('agree').checked) {
+      el('agree').reportValidity();
+      return;
+    }
     button.disabled = true;
     message.dataset.error = 'false';
     message.textContent = t('처리 중…');

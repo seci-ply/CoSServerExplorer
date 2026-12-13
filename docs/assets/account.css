@@ -40,3 +40,15 @@
   #members dl { grid-template-columns: 1fr; gap: 5px; }
   #members dd { margin-bottom: 8px; }
 }
+
+html[lang=ko] #terms [lang=en], html[lang=en] #terms [lang=ko] { display: none; }
+#terms { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+#terms h3 { margin: 0 0 10px; font-size: 17px; }
+#terms p { margin: 0; font: inherit; color: inherit; }
+#terms strong { color: var(--accent-text); }
+#terms ul { margin: 6px 0 14px; padding-left: 1.35em; color: var(--muted); }
+#terms li::marker { color: var(--accent-text); }
+#terms label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-top: 10px; border-top: 1px solid var(--line); cursor: pointer; white-space: normal; color: var(--ink); }
+#terms input { min-height: 20px; flex: 0 0 20px; cursor: pointer; }
+#terms input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#terms:not([hidden]) + #submit { margin-top: 14px; }
