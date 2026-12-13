@@ -52,3 +52,19 @@ html[lang=ko] #terms [lang=en], html[lang=en] #terms [lang=ko] { display: none; 
 #terms input { min-height: 20px; flex: 0 0 20px; cursor: pointer; }
 #terms input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 #terms:not([hidden]) + #submit { margin-top: 14px; }
+
+#terms h4 { margin: 16px 0 6px; font-size: 15px; }
+#terms p + p, #terms li + li { margin-top: 8px; }
+#terms > div { max-height: min(40dvh, 340px); overflow: auto; padding-right: 10px; overscroll-behavior: contain; }
+#consent-dialog { margin: auto; width: min(510px,94vw); max-height: 94dvh; padding: clamp(16px,4vw,28px); border-radius: 22px; border: 0; background: var(--bg); color: var(--ink); box-shadow: var(--shadow); }
+#consent-dialog::backdrop { background: rgb(8 11 25 / 55%); }
+#consent-dialog h2 { font-size: 22px; margin: 0 0 8px; }
+#consent-dialog p { font-size: 14px; }
+#consent-dialog #terms { margin-top: 14px; padding-top: 12px; }
+#consent-dialog label { display: flex; align-items: center; gap: 10px; margin-block: 10px; min-height: 44px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: normal; }
+#consent-dialog .check input { flex: 0 0 19px; }
+html[lang=en] #consent-dialog [lang=ko], html[lang=ko] #consent-dialog [lang=en] { display: none; }
+#consent-dialog form > div { display: flex; gap: 8px; }
+#consent-dialog button { flex: 1; min-height: 44px; padding: 8px; }
+#consent-dialog [role=alert] { color: var(--danger); }
+body:has(#consent-dialog[open]) { overflow: hidden; }

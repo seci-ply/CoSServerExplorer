@@ -7,7 +7,7 @@ export function mountAccount(root, { api, login }, signup, signal) {
   function refreshLanguage() {
     if (el('account').hidden) {
       el('heading').textContent = t('승인 대기 중');
-      el('hint').textContent = t('가입 신청을 접수했어요. 최종 관리자가 승인한 뒤 로그인해 주세요.');
+      el('hint').textContent = t('가입 신청을 접수했어요. Discord에서 unknown1183에게 신청한 아이디를 알려 주세요. 이용 조건을 협의한 뒤 최종 관리자가 승인하면 로그인할 수 있어요.', 'Application received. Send your username to unknown1183 on Discord to agree on the conditions of use. Sign in after administrator approval.');
       return;
     }
     const heading = signup ? t('회원가입') : t('로그인');
@@ -33,7 +33,7 @@ export function mountAccount(root, { api, login }, signup, signal) {
     message.textContent = t('처리 중…');
     try {
       const response = await api('/api/auth/' + (signup ? 'signup' : 'login'), {
-        payload: { username: el('username').value, password: el('password').value }
+        payload: { ...(signup ? { accepted: el('agree').checked, termsVersion: el('terms').dataset.version } : {}), username: el('username').value, password: el('password').value }
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || t('요청을 처리하지 못했습니다.'));
@@ -42,7 +42,7 @@ export function mountAccount(root, { api, login }, signup, signal) {
         el('password').value = '';
         el('account').hidden = true;
         el('heading').textContent = t('승인 대기 중');
-        el('hint').textContent = t('가입 신청을 접수했어요. 최종 관리자가 승인한 뒤 로그인해 주세요.');
+        el('hint').textContent = t('가입 신청을 접수했어요. Discord에서 unknown1183에게 신청한 아이디를 알려 주세요. 이용 조건을 협의한 뒤 최종 관리자가 승인하면 로그인할 수 있어요.', 'Application received. Send your username to unknown1183 on Discord to agree on the conditions of use. Sign in after administrator approval.');
         message.textContent = '';
         el('to-login').hidden = false;
         el('to-login').focus();

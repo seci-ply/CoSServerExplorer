@@ -1,9 +1,9 @@
 import { bindLanguage, t } from './i18n.js?v=ui3';
 import { mountHeader } from './header.js?v=logo4';
 import { API_ORIGIN } from '../config.js';
-import { mountAccount } from './account.js?v=terms1';
+import { mountAccount } from './account.js?v=consent2';
 import { mountServers } from './servers.js?v=ui3';
-import { mountAdmin } from './admin.js?v=ui3';
+import { mountAdmin } from './admin.js?v=consent2';
 import { mountProfile } from './profile.js?v=profile5';
 
 const titles = { signup: '회원가입', login: '로그인', servers: '크오소 서버 탐색기', admin: '회원 관리', profile: '내 프로필' };
@@ -87,7 +87,74 @@ async function request(path, { payload, signal } = {}) {
     document.querySelector('#view #message').textContent = message;
     throw new Error(message);
   }
+  if (res.status === 403 && current?.role === 'member' && current === session) {
+    const reason = await res.clone().json().catch(() => null);
+    if (current === session && reason?.code === 'TERMS_REQUIRED') promptConsent(reason.termsVersion);
+  }
   return res;
+}
+
+function promptConsent(version) {
+  if (document.querySelector('#consent-dialog')) return;
+  const owner = session;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'consent-dialog';
+  dialog.setAttribute('aria-labelledby','consent-title');
+  const heading = document.createElement('h2');
+  heading.id = 'consent-title';
+  heading.textContent = t('약관 동의가 필요해요','Please review the terms');
+  const notice = document.createElement('p');
+  notice.textContent = t('현재 약관에 동의한 기록이 없어요. 이미 승인된 계정은 Discord에서 다시 협의할 필요 없이 약관에 동의하면 바로 이용할 수 있어요.', 'We have no record of consent to these terms. Your account is already approved. Accept the terms to continue without contacting Discord again.');
+  const terms = document.querySelector('#view-account').content.querySelector('#terms').cloneNode(true);
+  terms.hidden = false;
+  const check = terms.querySelector('#agree');
+  check.disabled = false;
+  check.checked = false;
+  const label = check.closest('label');
+  const form = document.createElement('form');
+  const error = document.createElement('p');
+  error.setAttribute('role','alert');
+  const actions = document.createElement('div');
+  const leave = document.createElement('button'), accept = document.createElement('button');
+  leave.type = 'button';
+  leave.className = 'secondary';
+  leave.textContent = t('로그아웃','Sign out');
+  accept.type = 'submit';
+  accept.className = 'primary';
+  accept.textContent = t('동의하고 계속','Agree and continue');
+  const outdated = version !== terms.dataset.version;
+  if (outdated) {
+    notice.textContent = t('약관이 변경됐어요. 새로고침 후 최신 약관을 확인해 주세요.', 'The terms have changed. Refresh to see the latest version.');
+    terms.hidden = label.hidden = accept.hidden = true;
+  }
+  actions.append(leave,accept);
+  form.append(terms,label,error,actions);
+  dialog.append(heading,notice,form);
+  dialog.oncancel = event => event.preventDefault();
+  view.signal.addEventListener('abort', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+  leave.onclick = async () => {
+    if (owner !== session) return;
+    leave.disabled = accept.disabled = true;
+    try { await request('/api/auth/logout', {payload:{}}); }
+    catch { /* Clear this tab even when offline. */ }
+    if (session === owner) forget();
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (outdated || !check.checked || accept.disabled || session !== owner) return;
+    leave.disabled = accept.disabled = check.disabled = true;
+    error.textContent = '';
+    try {
+      const res = await request('/api/terms', {payload:{accepted:true,termsVersion:version}});
+      if (!res.ok || (await res.json()).termsVersion !== version) throw new Error();
+      if (owner === session) show();
+    } catch {
+      error.textContent = t('동의를 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.', 'Could not save consent. Check your connection and try again.');
+      leave.disabled = accept.disabled = check.disabled = false;
+    }
+  };
 }
 
 function show() {

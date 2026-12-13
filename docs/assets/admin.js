@@ -4,6 +4,10 @@ export function mountAdmin(root, { api, logout }) {
   let cursor = null, busy = false;
   const rows = new Map();
 
+  function consent(item) {
+    if (!item.termsAccepted) return item.termsAt ? t('약관 재동의 필요','Updated consent needed') : t('약관 미동의','No consent recorded');
+    return t('약관 동의','Terms accepted') + ' v' + item.termsVersion + ' · ' + formatDate(item.termsAt);
+  }
   async function jsonApi(path, payload) {
     const res = await api(path, { payload });
     const body = await res.json();
@@ -15,7 +19,7 @@ export function mountAdmin(root, { api, logout }) {
     const li = document.createElement('li');
     const info = document.createElement('div'), id = document.createElement('strong'), time = document.createElement('small');
     id.textContent = item.username;
-    time.textContent = t('신청일 · ', 'Requested · ') + formatDate(item.createdAt);
+    time.textContent = t('신청일 · ', 'Requested · ') + formatDate(item.createdAt) + ' · ' + consent(item);
     info.append(id, time);
     const actions = document.createElement('div');
     for (const [status, label] of [['approved',t('승인')],['rejected',t('거절')]]) {
@@ -95,7 +99,9 @@ export function mountAdmin(root, { api, logout }) {
       name.textContent = item.username + (item.suspended ? t(' · 정지됨', ' · Suspended') : t(' · 활성', ' · Active'));
       const count = item.views.toLocaleString();
       detail.textContent = t('누적 조회 ' + count + '회 · 최근 조회 ', 'Views: ' + count + ' · Last view: ') + formatDate(item.lastViewAt);
-      info.append(name, detail);
+      const accepted = document.createElement('small');
+      accepted.textContent = consent(item);
+      info.append(name, detail, accepted);
 
       const details = document.createElement('details');
       const summary = document.createElement('summary');

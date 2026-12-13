@@ -6,8 +6,8 @@
 <script src="./assets/theme.js"></script>
 <link rel="icon" type="image/png" href="./imagea.png">
 <title>크오소 서버 탐색기</title>
-<link rel="stylesheet" href="./assets/style.css?v=right7"><link rel="stylesheet" href="./assets/account.css?v=terms1">
-<script type="module" src="./assets/main.js?v=terms1"></script>
+<link rel="stylesheet" href="./assets/style.css?v=right7"><link rel="stylesheet" href="./assets/account.css?v=consent2">
+<script type="module" src="./assets/main.js?v=consent2"></script>
 </head><body><noscript>서버 탐색기를 사용하려면 자바스크립트를 켜 주세요.</noscript><div id="view"></div>
 <template id="view-account">
 <header><div class="wrap nav"><a class="brand" href="#/servers" aria-label="CSE"><img width="96" height="96" src="./imagea.png" alt="CSE"></a><nav aria-label="계정" class="account-tabs"><a href="#/login">로그인</a><a href="#/signup">회원가입</a></nav></div></header>
@@ -24,21 +24,41 @@
 <input autocapitalize="none" autocomplete="username" id="username" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" required="" spellcheck="false" title="영문, 숫자, 밑줄 3~24자" type="text"/>
 <label for="password">비밀번호</label>
 <input autocomplete="current-password" id="password" maxlength="128" required="" type="password"/>
-<section id="terms" hidden aria-labelledby="terms-title">
+<section id="terms" data-version="1.0" hidden aria-labelledby="terms-title">
   <h3 id="terms-title"><span lang="ko">계정 이용 약관</span><span lang="en">Account terms of use</span></h3>
-  <div lang="ko">
-    <p>기타 이용 조건은 <strong>@Darth Vader</strong>와 협의 후 이용할 수 있습니다.</p>
-    <ul><li>운영상의 사정에 따라 서비스가 언제든지 종료될 수 있습니다.</li>
-    <li>원활한 운영을 위해 각 사용자의 조회 데이터가 수집될 수 있습니다.</li></ul>
-    <p>다음 행위가 확인되면 계정 정지 등의 조치를 취할 수 있습니다.</p>
-    <ul><li>계정 공유</li><li>비정상적 이용</li><li>서비스 악용</li></ul>
+  <div lang="ko" tabindex="0">
+    <p>가입 신청 후 Discord에서 <strong>unknown1183</strong>에게 신청한 아이디를 알려 주세요. 이 담당자와 이용 조건을 협의해야 최종 관리자가 계정을 승인합니다. 비밀번호는 보내지 마세요.</p>
+    <h4>계정 이용과 제한</h4>
+    <p>계정 공유, 비정상적인 자동 조회 등 비정상적 이용, 서비스 악용 시 계정이 정지되거나 이용이 제한될 수 있습니다. 운영 사정에 따라 서비스가 예고 없이 종료될 수 있습니다.</p>
+    <h4>저장하는 정보와 목적</h4>
+    <ul>
+      <li>가입·인증 — 회원 번호, 아이디, 비밀번호 검증용 솔트와 해시를 저장합니다. 비밀번호 원문은 저장하지 않습니다.</li>
+      <li>계정 관리 — 신청일, 승인·거절 상태와 처리일, 정지 여부와 최근 변경일, 세션 무효화 번호, 탈퇴 예정일을 저장합니다.</li>
+      <li>이용 현황 — 누적 로그인 횟수와 최근 로그인 시각, 서버 목록 조회 성공 횟수와 마지막 조회 시각을 기록합니다. 새로고침과 추가 목록 요청도 각각 집계됩니다. 회원별로 조회한 서버 ID 목록이나 게임 참가 내역은 저장하지 않습니다.</li>
+      <li>약관 확인 — 현재 동의한 약관 버전과 동의 시각을 저장합니다. 최종 관리자는 승인과 운영을 위해 계정 상태, 이용 통계, 동의 내역을 확인할 수 있습니다.</li>
+    </ul>
+    <h4>접속과 보관</h4>
+    <p>Cloudflare Worker는 과도한 요청을 제한하기 위해 IP 주소를 사용합니다. 회원 DB에는 IP 주소를 기록하지 않습니다. 서버 종류, 정렬 순서, 페이지 위치와 Roblox 공개 서버 응답은 공동 캐시에 사용합니다. 호스팅 업체의 접속 로그는 별도로 관리됩니다.</p>
+    <p>브라우저는 탭에 로그인 토큰·아이디·권한을, 기기에 언어·테마 설정을 저장합니다. 서버는 세션에 회원 번호·권한·인증 상태를 보관합니다. 로그아웃하면 해당 세션이 삭제됩니다.</p>
+    <p>회원 정보는 계정 유지 중 보관하며 프로필에서 탈퇴를 신청하면 7일 후 회원 기록을 삭제합니다. 중복 ID 발급을 막기 위해 마지막 회원 번호는 남습니다. 가입 대기·거절 기록은 자동 삭제되지 않습니다. 삭제 문의는 Discord <strong>unknown1183</strong>에게 해 주세요. 이 사이트는 Discord 대화 내용을 자동으로 수집하지 않습니다.</p>
+    <p>동의를 거부할 수 있습니다. 동의하지 않으면 가입과 서버 조회가 제한됩니다.</p>
   </div>
-  <div lang="en">
-    <p>For other terms of use, reach an agreement with <strong>@Darth Vader</strong> before using the service.</p>
-    <ul><li>The service may end at any time for operational reasons.</li>
-    <li>We may collect each user's server lookup data to keep the service running smoothly.</li></ul>
-    <p>The following activities may result in account suspension or other action.</p>
-    <ul><li>Account sharing</li><li>Abnormal use</li><li>Abuse of the service</li></ul>
+  <div lang="en" tabindex="0">
+    <p>After applying, send your chosen username to <strong>unknown1183</strong> on Discord. You must agree on the conditions of use with this contact before the administrator approves your account. Never share your password.</p>
+    <h4>Use and restrictions</h4>
+    <p>Sharing accounts, abnormal use such as excessive automated requests, or abuse may lead to suspension or restricted access. The service may close without notice for operational reasons.</p>
+    <h4>What we store and why</h4>
+    <ul>
+      <li>Authentication — member number, username, password salt and hash. We do not store plaintext passwords.</li>
+      <li>Account management — application date, approval or rejection and its date, suspension status and last change, session revision and scheduled deletion date.</li>
+      <li>Usage — login count and last login time, successful server list request count and latest request time. Refreshes and additional pages count separately. We do not keep a per-user list of server IDs viewed or games joined.</li>
+      <li>Consent — the latest accepted version and time. The administrator can review account status, usage statistics and consent for approval and service management.</li>
+    </ul>
+    <h4>Connections and retention</h4>
+    <p>The Cloudflare Worker uses IP addresses to rate-limit requests. IPs are not stored in the member database. The shared cache uses realm, sort order, page cursor and public Roblox server responses. Hosting providers manage access logs separately.</p>
+    <p>Your tab stores your token, username and role. Your device stores theme and language. Server sessions hold member number, role and authentication state. Signing out deletes that session.</p>
+    <p>We keep member records while the account exists and delete them seven days after a deletion request in your profile. The highest member number is retained to prevent reuse. Pending and rejected applications are not automatically deleted. Contact <strong>unknown1183</strong> on Discord for deletion inquiries. This site does not automatically collect Discord messages.</p>
+    <p>You may decline. Consent is required to register and browse servers.</p>
   </div>
   <label class="check"><input type="checkbox" id="agree" disabled required autocomplete="off">
     <span lang="ko">계정 이용 약관에 동의합니다 (필수)</span><span lang="en">I agree to the account terms of use (required)</span>
