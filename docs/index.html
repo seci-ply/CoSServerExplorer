@@ -6,8 +6,8 @@
 <script src="./assets/theme.js"></script>
 <link rel="icon" type="image/png" href="./imagea.png">
 <title>크오소 서버 탐색기</title>
-<link rel="stylesheet" href="./assets/style.css?v=logo4"><link rel="stylesheet" href="./assets/account.css?v=logo4">
-<script type="module" src="./assets/main.js?v=logo4"></script>
+<link rel="stylesheet" href="./assets/style.css?v=session6"><link rel="stylesheet" href="./assets/account.css?v=logo4">
+<script type="module" src="./assets/main.js?v=session6"></script>
 </head><body><noscript>서버 탐색기를 사용하려면 자바스크립트를 켜 주세요.</noscript><div id="view"></div>
 <template id="view-account">
 <header><div class="wrap nav"><a class="brand" href="#/servers" aria-label="CSE"><img width="96" height="96" src="./imagea.png" alt="CSE"></a><nav aria-label="계정" class="account-tabs"><a href="#/login">로그인</a><a href="#/signup">회원가입</a></nav></div></header>
@@ -141,6 +141,7 @@
 <main class="wrap profile">
 <h1>내 프로필</h1>
 <p id="feedback" role="status"></p>
+<button id="profile-retry" class="secondary" hidden></button>
 <div id="profile-content" hidden>
 <section class="panel">
 <h2 id="profile-id"></h2>

@@ -4,29 +4,44 @@ import { API_ORIGIN } from '../config.js';
 import { mountAccount } from './account.js?v=ui3';
 import { mountServers } from './servers.js?v=ui3';
 import { mountAdmin } from './admin.js?v=ui3';
-import { mountProfile } from './profile.js?v=ui3';
+import { mountProfile } from './profile.js?v=profile5';
 
 const titles = { signup: '회원가입', login: '로그인', servers: '크오소 서버 탐색기', admin: '회원 관리', profile: '내 프로필' };
-let session = null, view = null, expiryTimer;
+let session = null, view = null, checking = false, checkTimer;
 const storageKey = 'csf.session.' + new URL('../', import.meta.url).pathname + ':' + API_ORIGIN;
 
 function validIdentity(data) {
   return /^[a-f0-9]{64}$/.test(data?.token) && ['member','admin'].includes(data.role);
 }
 
+async function checkSession() {
+  if (!session || checking || document.hidden) return;
+  checking = true;
+  try {
+    await request('/api/auth/session');
+  } catch {
+    // request() handles a revoked session. Transient outages can be retried.
+  } finally {
+    checking = false;
+  }
+}
+
+function watchSession() {
+  clearInterval(checkTimer);
+  if (session && !document.hidden) checkTimer = setInterval(checkSession, 30000);
+}
+
 function restore() {
-  clearTimeout(expiryTimer);
   session = null;
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
-    const remaining = saved?.expiresAt - Date.now();
-    if (validIdentity(saved) && Number.isSafeInteger(saved.expiresAt) && remaining > 0 && remaining <= 3600000) {
+    if (validIdentity(saved) && (saved.expiresAt === undefined || saved.expiresAt > Date.now())) {
       session = saved;
-      expiryTimer = setTimeout(forget, remaining);
     } else {
       sessionStorage.removeItem(storageKey);
     }
   } catch { /* Storage can be unavailable in restricted browsers. */ }
+  watchSession();
   show();
 }
 
@@ -38,19 +53,17 @@ function navigate(name) {
 function forget() {
   session = null;
   try { sessionStorage.removeItem(storageKey); } catch { /* Storage unavailable. */ }
-  clearTimeout(expiryTimer);
+  clearInterval(checkTimer);
   navigate('login');
 }
 
 function login(data) {
-  if (!validIdentity(data) ||
-      !Number.isInteger(data.expiresIn) || data.expiresIn < 1 || data.expiresIn > 3600) {
+  if (!validIdentity(data)) {
     throw new Error(t('로그인 응답을 확인할 수 없습니다.'));
   }
-  session = { token: data.token, role: data.role, username: data.username, expiresAt: Date.now() + data.expiresIn * 1000 };
+  session = { token: data.token, role: data.role, username: data.username };
   try { sessionStorage.setItem(storageKey, JSON.stringify(session)); } catch { /* Keep the in-memory session. */ }
-  clearTimeout(expiryTimer);
-  expiryTimer = setTimeout(forget, data.expiresIn * 1000);
+  watchSession();
   navigate(data.role === 'admin' ? 'admin' : 'servers');
 }
 
@@ -70,7 +83,9 @@ async function request(path, { payload, signal } = {}) {
     cache: 'no-store', redirect: 'error', signal: signal ? AbortSignal.any([timeout,signal]) : timeout });
   if (res.status === 401 && current && current === session) {
     forget();
-    throw new Error(t('세션이 만료되었습니다. 다시 로그인해 주세요.'));
+    const message = t('로그인이 종료되었습니다. 다시 로그인해 주세요.', 'You have been signed out. Please sign in again.');
+    document.querySelector('#view #message').textContent = message;
+    throw new Error(message);
   }
   return res;
 }
@@ -88,17 +103,34 @@ function show() {
   const root = document.createElement('div');
   const id = ['signup','login'].includes(name) ? 'account' : name;
   root.append(document.querySelector('#view-' + id).content.cloneNode(true));
-  if (name === 'servers' && session.role === 'member') {
+  let profileLink;
+  if (session?.role === 'member') {
+    const brand = root.querySelector('.brand');
+    const identity = document.createElement('div');
+    identity.className = 'identity';
     const profile = document.createElement('a');
+    profileLink = profile;
     profile.href = '#/profile';
-    profile.textContent = '내 프로필';
-    root.querySelector('#logout').before(profile);
+    profile.className = 'profile-link';
+    if (name === 'profile') profile.setAttribute('aria-current', 'page');
+    profile.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="7.5" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/>
+    </svg><span></span>`;
+    brand.replaceWith(identity);
+    identity.append(brand, profile);
   }
   document.querySelector('#view').replaceChildren(root);
   const updateHeader = mountHeader(root, signal);
   let refreshLanguage;
   bindLanguage(root, () => {
     updateHeader();
+    if (profileLink) {
+      const username = session.username || t('내 프로필');
+      profileLink.querySelector('span').textContent = username;
+      profileLink.title = t('내 프로필') + ' · ' + username;
+      profileLink.setAttribute('aria-label', profileLink.title);
+    }
     document.title = t(titles[name]) + ' · CSE';
     if (name === 'servers') {
       const username = session.username;
@@ -123,6 +155,11 @@ function show() {
   else if (name === 'admin') refreshLanguage = mountAdmin(root, context);
   else refreshLanguage = mountAccount(root, context, name === 'signup', signal);
 }
+document.addEventListener('visibilitychange', () => {
+  watchSession();
+  if (!document.hidden) checkSession();
+});
+window.addEventListener('online', checkSession);
 window.addEventListener('hashchange', show);
 window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
 restore();

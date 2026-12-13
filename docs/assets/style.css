@@ -171,3 +171,20 @@ footer.wrap { border-top: 1px solid var(--line); padding: 22px 0; margin-top: 46
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+.identity, .profile-link { display: flex; align-items: center; min-width: 0; }
+.identity { gap: clamp(6px, 1.25vw, 20px); padding-right: 8px; }
+.identity .brand, .profile-link svg { flex: none; }
+.profile-link { gap: 7px; border-radius: 24px; padding: 10px; font-size: 15px; font-weight: 600; }
+.profile-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-link:hover, .profile-link[aria-current] { color: var(--accent-text); background: var(--tint); }
+@media (max-width: 940px) {
+  .nav:has(.identity) { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+@media (max-width: 740px) {
+  .nav:has(.identity) { grid-template-columns: minmax(0, 1fr) auto; }
+  .profile-link { padding: 9px 5px; font-size: 14px; }
+}
+#servers, #about { max-width: 960px; margin-inline: auto; }
+@media (min-width: 941px) {
+  #servers .filters { grid-template-columns: 1fr 1fr 1.1fr 1.35fr auto; }
+}
